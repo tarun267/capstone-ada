@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intelligent Courier Planning System — Design &amp; Analysis of Algorithms Capstone</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar no-print">
+      <div class="brand">
+        <div class="brand-badge">ADA</div>
+        <div>
+          <h1>Intelligent Courier Planning System</h1>
+          <p class="subtitle">Design &amp; Analysis of Algorithms Capstone · Python Backend + Live Visualizer</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="pill pill-student">Tarun · 2501060239</span>
+        <span class="pill pill-marks">100 Marks · Phases 1–5</span>
+        <button id="btn-print-report" class="btn btn-outline" title="Export clean academic PDF via Print">
+          Export PDF Report
+        </button>
+      </div>
+    </header>
+
+    <!-- Print-only Cover Header -->
+    <section class="print-only print-header">
+      <h1>Intelligent Courier Planning System — Capstone Report</h1>
+      <p><strong>Course:</strong> Design &amp; Analysis of Algorithms (ADA) &nbsp;|&nbsp; <strong>Student:</strong> Tarun (2501060239) &nbsp;|&nbsp; <strong>Implementation:</strong> Python 3</p>
+      <p id="print-dataset-subtitle"></p>
+      <hr />
+    </section>
+
+    <!-- Interactive Control Bar -->
+    <section class="control-dock no-print">
+      <div class="control-group">
+        <label for="preset-select">Dataset Preset</label>
+        <select id="preset-select"></select>
+      </div>
+
+      <div class="control-group">
+        <label for="capacity-input">Vehicle Capacity W (kg)</label>
+        <input id="capacity-input" type="number" min="1" max="500" value="15" />
+      </div>
+
+      <div class="control-group">
+        <label for="sort-select">Prioritization Policy</label>
+        <select id="sort-select">
+          <option value="deadline">Deadline First (Merge Sort)</option>
+          <option value="priority">Priority Tier First (Merge Sort)</option>
+          <option value="value_density">Value / Weight Ratio</option>
+          <option value="urgency">Composite Urgency Score</option>
+        </select>
+      </div>
+
+      <div class="control-actions">
+        <button id="btn-run-plan" class="btn btn-primary">Run Courier Pipeline</button>
+        <button id="btn-toggle-generator" class="btn btn-secondary">Synthetic Generator</button>
+      </div>
+    </section>
+
+    <!-- Collapsible Synthetic Generator Drawer -->
+    <section id="generator-drawer" class="card drawer hidden no-print">
+      <div class="drawer-header">
+        <h3>Generate Custom Synthetic Dataset</h3>
+        <span class="muted">Create connected road networks and randomized parcel batches for stress testing</span>
+      </div>
+      <div class="generator-grid">
+        <div class="control-group">
+          <label for="gen-parcels">Parcels (N)</label>
+          <input id="gen-parcels" type="number" min="4" max="100" value="16" />
+        </div>
+        <div class="control-group">
+          <label for="gen-nodes">Delivery Nodes (V)</label>
+          <input id="gen-nodes" type="number" min="4" max="24" value="10" />
+        </div>
+        <div class="control-group">
+          <label for="gen-capacity">Capacity W (kg)</label>
+          <input id="gen-capacity" type="number" min="5" max="200" value="28" />
+        </div>
+        <div class="control-group">
+          <label for="gen-seed">Random Seed</label>
+          <input id="gen-seed" type="number" min="1" max="9999" value="7" />
+        </div>
+        <div class="control-actions align-end">
+          <button id="btn-generate" class="btn btn-primary">Generate &amp; Solve</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Strip -->
+    <section class="kpi-strip" id="kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label">Active Dataset</span>
+        <strong class="kpi-value kpi-sm" id="kpi-dataset">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Packed Parcels</span>
+        <strong class="kpi-value" id="kpi-packed">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Capacity Used</span>
+        <strong class="kpi-value" id="kpi-utilization">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Utility Value</span>
+        <strong class="kpi-value accent-emerald" id="kpi-value">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">TSP Route Length</span>
+        <strong class="kpi-value accent-cyan" id="kpi-distance">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Python Pipeline Time</span>
+        <strong class="kpi-value" id="kpi-runtime">—</strong>
+      </div>
+    </section>
+
+    <!-- Phase Navigation Tabs -->
+    <nav class="phase-tabs no-print" role="tablist">
+      <button class="tab-btn active" data-tab="phase1">Phase 1 · Design (20m)</button>
+      <button class="tab-btn" data-tab="phase2">Phase 2 · Sort &amp; Knapsack (20m)</button>
+      <button class="tab-btn" data-tab="phase3">Phase 3 · Dijkstra &amp; TSP (20m)</button>
+      <button class="tab-btn" data-tab="phase4">Phase 4 · Benchmarks (20m)</button>
+      <button class="tab-btn" data-tab="phase5">Phase 5 · Report &amp; Trace (20m)</button>
+    </nav>
+
+    <!-- ==================== PHASE 1 ==================== -->
+    <section id="tab-phase1" class="tab-panel active">
+      <div class="phase-banner">
+        <div>
+          <span class="phase-tag">Phase 1 · 20 Marks</span>
+          <h2>Courier Problem Design and Planning</h2>
+          <p class="muted">
+            Formal problem definition, parcel &amp; road-graph data modeling, and end-to-end algorithmic architecture integrating sorting, dynamic programming, shortest paths, and route approximation.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>1.1 End-to-End Algorithmic Pipeline</h3>
+        <div class="architecture-flow">
+          <div class="arch-node">
+            <span class="arch-step">Input</span>
+            <strong>Parcels &amp; City Graph</strong>
+            <small>Weights wᵢ, values vᵢ, deadlines dᵢ, adjacency list G(V, E)</small>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node arch-sort">
+            <span class="arch-step">Phase 2A</span>
+            <strong>Merge Sort</strong>
+            <small>O(n log n) stable order by deadline / priority</small>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node arch-dp">
+            <span class="arch-step">Phase 2B</span>
+            <strong>0/1 Knapsack DP</strong>
+            <small>O(n · W) exact optimal packing subset ≤ W</small>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node arch-dijk">
+            <span class="arch-step">Phase 3A</span>
+            <strong>Dijkstra's Algorithm</strong>
+            <small>O((V+E) log V) shortest paths between selected stops</small>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node arch-tsp">
+            <span class="arch-step">Phase 3B</span>
+            <strong>Nearest-Neighbor TSP</strong>
+            <small>O(k²) closed delivery tour from Depot &amp; back</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>1.2 Data Model Design (Python Dataclasses)</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Entity</th>
+                <th>Key Attributes</th>
+                <th>Role in System</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Parcel</code></td>
+                <td><code>parcel_id</code>, <code>destination</code>, <code>weight</code>, <code>value</code>, <code>deadline</code>, <code>priority</code></td>
+                <td>Sorted in Phase 2A; packed as indivisible 0/1 items in Phase 2B.</td>
+              </tr>
+              <tr>
+                <td><code>DeliveryPoint</code></td>
+                <td><code>node_id</code>, <code>label</code>, <code>x</code>, <code>y</code>, <code>is_depot</code></td>
+                <td>Graph vertices V representing depot and customer drop-off hubs.</td>
+              </tr>
+              <tr>
+                <td><code>RoadEdge</code></td>
+                <td><code>source</code>, <code>target</code>, <code>distance</code>, <code>bidirectional</code></td>
+                <td>Non-negative weighted edges E representing road distances (km).</td>
+              </tr>
+              <tr>
+                <td><code>CityGraph</code></td>
+                <td><code>points</code>, <code>edges</code>, <code>adjacency: Dict[str, List[(str, float)]]</code></td>
+                <td>Sparse adjacency list representation for fast Dijkstra relaxation.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>1.3 Algorithm Selection &amp; Suitability</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Chosen Algorithm</th>
+                <th>Why Suitable</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Prioritization</td>
+                <td><strong>Merge Sort</strong></td>
+                <td>Guaranteed O(n log n) worst-case (unlike Quick Sort's O(n²)) and <em>stable</em> on deadline/priority ties.</td>
+              </tr>
+              <tr>
+                <td>Box Filling</td>
+                <td><strong>0/1 Knapsack DP</strong></td>
+                <td>Parcels cannot be split (unlike Fractional Greedy); DP guarantees globally optimal utility within W.</td>
+              </tr>
+              <tr>
+                <td>Shortest Paths</td>
+                <td><strong>Dijkstra (Min-Heap)</strong></td>
+                <td>Road distances are non-negative; binary heap gives O((V+E) log V) exact shortest paths across sparse graphs.</td>
+              </tr>
+              <tr>
+                <td>Route Planning</td>
+                <td><strong>Nearest-Neighbor TSP</strong></td>
+                <td>Exact TSP is NP-hard O(k!); Nearest-Neighbor runs in O(k²) polynomial time to produce an efficient closed tour.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>1.4 Assessment Rubric Mapping (100 Marks)</h3>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Phase</th>
+              <th>Title</th>
+              <th>Implemented Evidence in This Portal</th>
+              <th>Marks</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Phase 1</td>
+              <td>Courier Problem Design and Planning</td>
+              <td>Pipeline diagram, typed Python models, complexity &amp; suitability justification</td>
+              <td>20</td>
+            </tr>
+            <tr>
+              <td>Phase 2</td>
+              <td>Package Prioritization and Box Filling</td>
+              <td>Custom Merge Sort with comparison telemetry + 0/1 Knapsack DP table &amp; backtracking</td>
+              <td>20</td>
+            </tr>
+            <tr>
+              <td>Phase 3</td>
+              <td>Route Maker and Graph Processing</td>
+              <td>Adjacency list, Dijkstra distance/predecessor output, SVG map &amp; Nearest-Neighbor TSP route</td>
+              <td>20</td>
+            </tr>
+            <tr>
+              <td>Phase 4</td>
+              <td>Performance Testing and Optimization</td>
+              <td>Multi-size runtime scaling benchmark chart, 9 Python unit tests, bottleneck &amp; optimization analysis</td>
+              <td>20</td>
+            </tr>
+            <tr>
+              <td>Phase 5</td>
+              <td>Final Report and Demonstration</td>
+              <td>Interactive explanation, live trace export, printable PDF report &amp; GitHub-ready codebase</td>
+              <td>20</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== PHASE 2 ==================== -->
+    <section id="tab-phase2" class="tab-panel">
+      <div class="phase-banner">
+        <div>
+          <span class="phase-tag">Phase 2 · 20 Marks</span>
+          <h2>Package Prioritization &amp; Box Filling</h2>
+          <p class="muted">
+            Step 2A sorts candidate parcels via recursive Merge Sort. Step 2B solves the 0/1 Knapsack Dynamic Programming recurrence to select the optimal single-trip payload within vehicle capacity W.
+          </p>
+        </div>
+      </div>
+
+      <!-- Add Parcel Form -->
+      <div class="card no-print">
+        <div class="card-header-row">
+          <h3>2.0 Manage Input Parcels (Live Editable)</h3>
+          <span class="muted">Add or delete parcels and re-run the Python pipeline instantly</span>
+        </div>
+        <form id="add-parcel-form" class="inline-form">
+          <input id="new-pid" type="text" placeholder="ID (e.g. P9)" required />
+          <select id="new-dest"></select>
+          <input id="new-weight" type="number" min="1" max="100" placeholder="Weight (kg)" required />
+          <input id="new-value" type="number" min="1" max="500" placeholder="Value" required />
+          <input id="new-deadline" type="number" min="1" max="48" placeholder="Deadline (hr)" required />
+          <select id="new-priority">
+            <option value="5">Priority 5 (Critical)</option>
+            <option value="4">Priority 4 (High)</option>
+            <option value="3" selected>Priority 3 (Normal)</option>
+            <option value="2">Priority 2 (Low)</option>
+            <option value="1">Priority 1 (Economy)</option>
+          </select>
+          <input id="new-desc" type="text" placeholder="Description" />
+          <button type="submit" class="btn btn-secondary">+ Add Parcel</button>
+        </form>
+      </div>
+
+      <!-- Sorted Parcels + Packing Result -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header-row">
+            <h3>2.1 Merge Sort Prioritized Order</h3>
+            <div class="stat-chips" id="sort-telemetry"></div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="sorted-parcels-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>ID</th>
+                  <th>Dest</th>
+                  <th>Wt</th>
+                  <th>Val</th>
+                  <th>Deadline</th>
+                  <th>Prio</th>
+                  <th>Status</th>
+                  <th class="no-print">Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h3>2.2 Optimal Packing Plan (0/1 Knapsack)</h3>
+            <div class="stat-chips" id="pack-telemetry"></div>
+          </div>
+          <div class="packing-summary-box" id="packing-summary-box"></div>
+          <h4>Backtracking Decision Trace (from dp[n][W])</h4>
+          <div class="table-scroll max-h-260">
+            <table class="data-table" id="backtrack-table">
+              <thead>
+                <tr>
+                  <th>Row i</th>
+                  <th>Cap w</th>
+                  <th>Parcel</th>
+                  <th>Decision</th>
+                  <th>dp[i][w]</th>
+                  <th>Rem Cap</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 2D DP Table -->
+      <div class="card">
+        <div class="card-header-row">
+          <h3>2.3 Dynamic Programming Table <code>dp[i][w]</code></h3>
+          <div class="legend-row">
+            <span class="legend-item"><i class="swatch swatch-opt"></i> Optimal Final Cell dp[n][W]</span>
+            <span class="legend-item"><i class="swatch swatch-inc"></i> Backtrack: INCLUDE</span>
+            <span class="legend-item"><i class="swatch swatch-skip"></i> Backtrack: SKIP</span>
+          </div>
+        </div>
+        <p id="dp-table-note" class="muted"></p>
+        <div class="dp-table-wrap" id="dp-table-container"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PHASE 3 ==================== -->
+    <section id="tab-phase3" class="tab-panel">
+      <div class="phase-banner">
+        <div>
+          <span class="phase-tag">Phase 3 · 20 Marks</span>
+          <h2>Route Maker &amp; Graph Processing</h2>
+          <p class="muted">
+            Models the city road network as a weighted adjacency list, computes exact shortest paths via Dijkstra's Algorithm (min-heap), and builds a closed delivery tour using Nearest-Neighbor TSP approximation.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <h3>3.1 Interactive City Road Network &amp; Delivery Tour</h3>
+          <div class="route-controls no-print">
+            <button id="btn-prev-leg" class="btn btn-outline btn-sm">◀ Prev Leg</button>
+            <span id="leg-indicator" class="pill">Full Tour</span>
+            <button id="btn-next-leg" class="btn btn-outline btn-sm">Next Leg ▶</button>
+            <button id="btn-show-full-tour" class="btn btn-secondary btn-sm">Show All Legs</button>
+          </div>
+        </div>
+        <div class="tour-banner" id="tour-banner"></div>
+        <div class="svg-wrap">
+          <svg id="city-graph-svg" viewBox="0 0 820 420" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>3.2 Nearest-Neighbor TSP Leg Breakdown</h3>
+          <div class="table-scroll">
+            <table class="data-table" id="tsp-legs-table">
+              <thead>
+                <tr>
+                  <th>Leg</th>
+                  <th>From → To</th>
+                  <th>Road Path (Dijkstra)</th>
+                  <th>Distance (km)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>3.3 Dijkstra Shortest Paths from Depot</h3>
+          <div class="table-scroll">
+            <table class="data-table" id="dijkstra-table">
+              <thead>
+                <tr>
+                  <th>Node</th>
+                  <th>Shortest Dist</th>
+                  <th>Predecessor</th>
+                  <th>Shortest Path from Depot</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>3.4 Pairwise Stop Distance Matrix (km)</h3>
+          <div class="table-scroll" id="pairwise-matrix-container"></div>
+        </div>
+
+        <div class="card">
+          <h3>3.5 Graph Adjacency List Representation</h3>
+          <div class="adjacency-grid" id="adjacency-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHASE 4 ==================== -->
+    <section id="tab-phase4" class="tab-panel">
+      <div class="phase-banner">
+        <div>
+          <span class="phase-tag">Phase 4 · 20 Marks</span>
+          <h2>Performance Testing &amp; Optimization</h2>
+          <p class="muted">
+            Empirically benchmarks the Python pipeline across increasing dataset sizes (N = 10 to 350+ parcels), executes automated correctness unit tests, and analyzes algorithmic bottlenecks.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <h3>4.1 Multi-Size Runtime Scaling Benchmark</h3>
+          <div class="control-actions no-print">
+            <button id="btn-run-benchmark" class="btn btn-primary">Run Live Python Benchmark</button>
+            <button id="btn-run-tests" class="btn btn-secondary">Run Python Unit Tests</button>
+          </div>
+        </div>
+        <p class="muted" id="benchmark-status">Click "Run Live Python Benchmark" to measure Merge Sort, 0/1 Knapsack DP, Dijkstra, and Nearest-Neighbor TSP runtimes across multiple input sizes.</p>
+
+        <div class="grid-2 chart-grid">
+          <div class="chart-box">
+            <h4>Runtime Scaling Curve (ms vs Input Size N)</h4>
+            <canvas id="scaling-line-chart" width="540" height="290"></canvas>
+          </div>
+          <div class="chart-box">
+            <h4>Stage Runtime Breakdown at Largest Scale (ms)</h4>
+            <canvas id="stage-bar-chart" width="540" height="290"></canvas>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table" id="benchmark-table">
+            <thead>
+              <tr>
+                <th>Parcels (N)</th>
+                <th>Nodes (V)</th>
+                <th>Cap (W)</th>
+                <th>Packed</th>
+                <th>Sort (ms)</th>
+                <th>Knapsack DP (ms)</th>
+                <th>Dijkstra (ms)</th>
+                <th>TSP (ms)</th>
+                <th>Total (ms)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>4.2 Automated Correctness Evidence (Python <code>unittest</code>)</h3>
+          <div id="unit-test-badge" class="test-status muted">Click "Run Python Unit Tests" to verify all 9 test cases.</div>
+          <pre id="unit-test-output" class="terminal-box">No test run executed in this session yet.</pre>
+        </div>
+
+        <div class="card">
+          <h3>4.3 Complexity &amp; Future Optimization Proposals</h3>
+          <div id="optimization-cards" class="opt-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHASE 5 ==================== -->
+    <section id="tab-phase5" class="tab-panel">
+      <div class="phase-banner">
+        <div>
+          <span class="phase-tag">Phase 5 · 20 Marks</span>
+          <h2>Final Report, Explanation &amp; Output Trace</h2>
+          <p class="muted">
+            Synthesizes the active run into a clear academic explanation, structured output trace, and PDF/Markdown submission artifact.
+          </p>
+        </div>
+        <div class="control-actions no-print">
+          <button id="btn-download-json" class="btn btn-outline">Download JSON Trace</button>
+          <button id="btn-download-md" class="btn btn-secondary">Download Markdown Report</button>
+          <button id="btn-print-report-2" class="btn btn-primary">Print / Save PDF</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>5.1 Automated Result Explanation</h3>
+        <div id="narrative-report" class="narrative-box"></div>
+      </div>
+
+      <div class="card">
+        <h3>5.2 Structured Algorithm Execution Trace</h3>
+        <pre id="execution-trace" class="terminal-box"></pre>
+      </div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
